@@ -1,36 +1,39 @@
-# Python virtual environment
-.venv/
-
-# Python cache
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
 
-# Pytest cache
+# Virtual Environment
+.venv/
+venv/
+
+# Pytest
 .pytest_cache/
 
-# Coverage reports
+# Coverage
 .coverage
 htmlcov/
+
+# Build
+build/
+dist/
+*.egg-info/
+
+# Logs
+*.log
+
+# macOS
+.DS_Store
 
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # IDE
 .vscode/
 .idea/
 
-# macOS
-.DS_Store
-
-# Logs
-*.log
-
-# Build artifacts
-build/
-dist/
-*.egg-info/
-
-# Local model / temporary cache
-.cache/
+# Misc
+*.swp
+*.swo
