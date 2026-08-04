@@ -1,197 +1,168 @@
 # AI RAG Demo
 
-A minimal Retrieval-Augmented Generation project built with FastAPI, Sentence Transformers, and pytest.
+A basic Retrieval-Augmented Generation demo project built with Python.
 
-This project demonstrates how a FastAPI application coordinates the complete RAG workflow:
+This project demonstrates how a simple RAG workflow can load documents, split content into chunks, retrieve relevant context, and generate a deterministic response through a mock LLM flow.
+
+## Project Overview
+
+This project is a beginner-friendly AI Engineering portfolio project.
+
+The goal is to understand the core structure of a RAG system before connecting to a real LLM API or vector database.
+
+The project focuses on:
+
+- Document loading
+- Text chunking
+- Simple keyword-based retrieval
+- Context assembly
+- Mock answer generation
+- Testable RAG workflow
+
+## Tech Stack
+
+- Python
+- FastAPI
+- Pytest
+- Shell Script
+- Git / GitHub
+
+## RAG Workflow
 
 ```text
-User Request
+User Question
     ↓
-FastAPI
+Load Documents
     ↓
-ChatService
+Split Text into Chunks
     ↓
-Embedding Retriever
+Retrieve Relevant Chunks
     ↓
-Prompt Builder
+Build Context
     ↓
-Fake LLM
+Generate Mock Answer
     ↓
-API Response
+Return Response
 ```
-
-## Project Goals
-
-This project demonstrates:
-
-- FastAPI request and response handling
-- Service-layer orchestration
-- Semantic retrieval using Embeddings
-- Top-K retrieval and similarity thresholds
-- Prompt context construction
-- Fallback behavior when no relevant knowledge is found
-- API and Retriever automated testing
-- Fixed environment and test execution scripts
-
-## Current Implementation
-
-The current version includes:
-
-- Real multilingual Embedding retrieval
-- In-memory document chunks
-- Cosine similarity through normalized vector dot products
-- Configurable `top_k`
-- Configurable minimum similarity score
-- Cached Embedding model and Chunk vectors
-- Simulated LLM response generation
-
-The LLM layer currently uses `FakeLLMClient`.
-
-It does not yet call an external LLM API.
 
 ## Project Structure
 
 ```text
 ai-rag-demo/
 ├── app/
-│   ├── api/
-│   │   └── chat.py
-│   ├── llm/
-│   │   └── fake_llm.py
-│   ├── models/
-│   │   └── chat.py
-│   ├── prompts/
-│   │   └── prompt_builder.py
-│   ├── retriever/
-│   │   └── simple_retriever.py
+│   ├── __init__.py
+│   ├── main.py
 │   ├── services/
+│   │   ├── __init__.py
+│   │   ├── document_loader.py
+│   │   ├── text_chunker.py
+│   │   ├── retriever.py
 │   │   └── chat_service.py
-│   └── main.py
+│   └── models/
+│       ├── __init__.py
+│       └── schemas.py
+├── documents/
+│   └── sample.txt
 ├── scripts/
 │   ├── check_env.sh
-│   ├── run_tests.sh
-│   └── test_embedding.py
+│   └── run_tests.sh
 ├── tests/
-│   ├── test_chat_api.py
+│   ├── __init__.py
 │   └── test_retriever.py
+├── .env.example
 ├── .gitignore
 ├── README.md
 └── requirements.txt
 ```
 
-## Architecture Responsibilities
+## Key Concepts
 
-### FastAPI
+### 1. Document Loading
 
-Handles external HTTP requests and responses.
+The project reads local text documents from the `documents/` folder.
 
-### ChatService
+This simulates the first step of a RAG system, where external knowledge is loaded into the application.
 
-Coordinates the internal RAG workflow:
+### 2. Text Chunking
 
-```text
-Retrieval
-→ Augmentation
-→ Generation
-```
+Loaded documents are split into smaller chunks.
 
-### Retriever
+Chunking helps the system retrieve only the most relevant parts of the source content instead of using the whole document at once.
 
-Converts questions and document chunks into semantic vectors, compares their similarity, and returns matching chunks.
+### 3. Retrieval
 
-### Prompt Builder
+The retriever searches for chunks related to the user question.
 
-Combines:
+This project uses a simple deterministic retrieval method for learning purposes.
 
-- System rules
-- Retrieved knowledge context
-- User question
+### 4. Context Assembly
 
-### Fake LLM
+Retrieved chunks are combined into a context block.
 
-Simulates the Generation stage without requiring an external API key.
+The context is then passed into the mock answer generation flow.
 
-## Environment
+### 5. Mock LLM Response
 
-Recommended Python version:
+This project does not require a real LLM API key.
 
-```text
-Python 3.12
-```
+Instead, it uses a mock response flow to make the RAG pipeline testable and repeatable.
 
-Create the virtual environment:
+## Local Setup
 
 ```bash
-uv python install 3.12
-uv venv --python 3.12 .venv
-```
+cd /Users/dianwei/Desktop/ai-rag-demo
 
-Activate it:
-
-```bash
+python3 -m venv .venv
 source .venv/bin/activate
-```
 
-Install dependencies:
-
-```bash
-uv pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
 ## Environment Check
-
-Run:
 
 ```bash
 ./scripts/check_env.sh
 ```
 
-The script verifies:
+Expected result:
 
-- Project virtual environment
-- Python executable
-- Python version
-- Required package imports
-
-## Run the API
-
-```bash
-.venv/bin/python -m uvicorn app.main:app --reload
+```text
+Environment validation passed.
 ```
 
-Open Swagger UI:
+## Run Tests
+
+```bash
+./scripts/run_tests.sh
+```
+
+Expected result:
+
+```text
+passed
+```
+
+## Run FastAPI App
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Then open:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-## API Endpoints
+## API Endpoint
 
-### Health Check
-
-```http
-GET /health
-```
-
-Expected response:
-
-```json
-{
-  "status": "ok"
-}
-```
-
-### Chat
-
-```http
-POST /chat
-```
+### POST `/chat`
 
 Example request:
 
 ```json
 {
-  "question": "如何建立磁碟陣列？"
+  "question": "What is RAG?"
 }
 ```
 
@@ -199,73 +170,52 @@ Example response:
 
 ```json
 {
-  "answer": "建立 RAID 的方式如下……",
-  "sources": [
-    "RAID 注意事項",
-    "RAID 建立流程"
+  "answer": "Mock answer based on retrieved context.",
+  "context": [
+    "Relevant retrieved chunk..."
   ]
 }
 ```
 
-When no relevant knowledge is found:
+## Test Scenarios
 
-```json
-{
-  "answer": "目前知識庫沒有相關資訊。",
-  "sources": []
-}
-```
-
-## Run Tests
-
-Use the fixed test entry point:
-
-```bash
-./scripts/run_tests.sh
-```
-
-Current test coverage includes:
-
-- Health endpoint
-- RAID knowledge retrieval
-- FTP knowledge retrieval
-- No-context fallback
-- Empty-question validation
-- Similarity threshold behavior
-- Top-K limits
-- API response sources
-
-Expected result:
-
-```text
-8 passed
-```
-
-## Embedding Model
-
-This project uses:
-
-```text
-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
-```
-
-The model converts text into 384-dimensional vectors for multilingual semantic similarity comparison.
+| Test Case | Purpose |
+| --- | --- |
+| Document loading test | Verify that local document content can be loaded |
+| Chunking test | Verify that long text can be split into smaller chunks |
+| Retrieval test | Verify that relevant chunks can be retrieved |
+| Chat service test | Verify that the RAG flow can return a deterministic answer |
 
 ## Current Limitations
 
-- Knowledge chunks are currently defined directly in Python
-- No PDF or document ingestion pipeline
-- No persistent Vector Database
-- No real LLM API integration
-- Similarity threshold still requires evaluation with a larger dataset
-- Retrieved source order depends on semantic similarity scores
+This project is intentionally simplified.
 
-## Planned Improvements
+It does not include:
 
-- Load knowledge from external documents
-- Add document chunking
-- Add a persistent Vector Database
-- Integrate a real LLM provider
-- Add prompt and service-layer unit tests
-- Add retrieval evaluation datasets
-- Add CI/CD execution
+- Real LLM API integration
+- Embedding model
+- Vector database
+- Semantic search
+- Authentication
+- Production deployment
+
+These features can be added in later stages.
+
+## QA / AI Engineering Value
+
+This project demonstrates:
+
+- Basic RAG workflow understanding
+- Modular AI service design
+- Testable retrieval logic
+- Separation between API, service, and data layers
+- Local document-based AI application structure
+- Foundation for future LLM and vector database integration
+
+## Portfolio Summary
+
+This project is a basic AI RAG demo designed to explain the core flow of Retrieval-Augmented Generation.
+
+It shows how local documents can be loaded, split into chunks, retrieved based on a user question, and used as context for answer generation.
+
+The purpose is to build a clear foundation before moving to real LLM integration, embeddings, and vector databases.
