@@ -1,162 +1,89 @@
 # AI RAG Demo
 
-A basic Retrieval-Augmented Generation demo project built with Python.
-
-This project demonstrates how a simple RAG workflow can load documents, split content into chunks, retrieve relevant context, and generate a deterministic response through a mock LLM flow.
+A basic AI Engineering portfolio project that demonstrates a simple Retrieval-Augmented Generation workflow using FastAPI, document retrieval, prompt building, and a fake LLM response layer.
 
 ## Project Overview
 
-This project is a beginner-friendly AI Engineering portfolio project.
+This project demonstrates the basic structure of a RAG-style AI application.
 
-The goal is to understand the core structure of a RAG system before connecting to a real LLM API or vector database.
+The goal is to understand how a user question can be processed through a backend service, matched with relevant document chunks, converted into a structured prompt, and passed to an LLM layer.
 
-The project focuses on:
-
-- Document loading
-- Text chunking
-- Simple keyword-based retrieval
-- Context assembly
-- Mock answer generation
-- Testable RAG workflow
+This project currently uses a fake LLM response for learning and testing purposes, so the full RAG flow can be verified without relying on an external LLM API.
 
 ## Tech Stack
 
 - Python
 - FastAPI
 - Pytest
-- Shell Script
-- Git / GitHub
-
-## RAG Workflow
-
-```text
-User Question
-    ↓
-Load Documents
-    ↓
-Split Text into Chunks
-    ↓
-Retrieve Relevant Chunks
-    ↓
-Build Context
-    ↓
-Generate Mock Answer
-    ↓
-Return Response
-```
+- Uvicorn
+- Pydantic
+- Service Layer
+- Prompt Builder
+- Embedding Retriever
+- Fake LLM
+- uv
 
 ## Project Structure
 
 ```text
 ai-rag-demo/
 ├── app/
-│   ├── __init__.py
-│   ├── main.py
+│   ├── api/
+│   ├── llm/
+│   ├── models/
+│   ├── prompts/
+│   ├── retriever/
 │   ├── services/
-│   │   ├── __init__.py
-│   │   ├── document_loader.py
-│   │   ├── text_chunker.py
-│   │   ├── retriever.py
-│   │   └── chat_service.py
-│   └── models/
-│       ├── __init__.py
-│       └── schemas.py
-├── documents/
-│   └── sample.txt
-├── scripts/
-│   ├── check_env.sh
-│   └── run_tests.sh
-├── tests/
 │   ├── __init__.py
-│   └── test_retriever.py
+│   └── main.py
+├── documents/
+├── scripts/
+├── tests/
+├── .env
 ├── .env.example
 ├── .gitignore
 ├── README.md
 └── requirements.txt
 ```
 
-## Key Concepts
+## Core Concept
 
-### 1. Document Loading
-
-The project reads local text documents from the `documents/` folder.
-
-This simulates the first step of a RAG system, where external knowledge is loaded into the application.
-
-### 2. Text Chunking
-
-Loaded documents are split into smaller chunks.
-
-Chunking helps the system retrieve only the most relevant parts of the source content instead of using the whole document at once.
-
-### 3. Retrieval
-
-The retriever searches for chunks related to the user question.
-
-This project uses a simple deterministic retrieval method for learning purposes.
-
-### 4. Context Assembly
-
-Retrieved chunks are combined into a context block.
-
-The context is then passed into the mock answer generation flow.
-
-### 5. Mock LLM Response
-
-This project does not require a real LLM API key.
-
-Instead, it uses a mock response flow to make the RAG pipeline testable and repeatable.
-
-## Local Setup
-
-```bash
-cd /Users/dianwei/Desktop/ai-rag-demo
-
-python3 -m venv .venv
-source .venv/bin/activate
-
-pip install -r requirements.txt
-```
-
-## Environment Check
-
-```bash
-./scripts/check_env.sh
-```
-
-Expected result:
+The application follows this basic RAG flow:
 
 ```text
-Environment validation passed.
+User Question
+    ↓
+FastAPI Endpoint
+    ↓
+Chat Service
+    ↓
+Retriever
+    ↓
+Relevant Context
+    ↓
+Prompt Builder
+    ↓
+Fake LLM
+    ↓
+Response
 ```
 
-## Run Tests
+## Main Features
 
-```bash
-./scripts/run_tests.sh
-```
-
-Expected result:
-
-```text
-passed
-```
-
-## Run FastAPI App
-
-```bash
-uvicorn app.main:app --reload
-```
-
-Then open:
-
-```text
-http://127.0.0.1:8000/docs
-```
+- Accepts user questions through a FastAPI endpoint
+- Retrieves relevant document chunks
+- Builds a prompt with question and context
+- Sends the prompt to a fake LLM layer
+- Returns a structured response
+- Uses tests to verify retrieval and service behavior
 
 ## API Endpoint
 
-### POST `/chat`
+Example endpoint:
+
+```text
+POST /chat
+```
 
 Example request:
 
@@ -170,52 +97,106 @@ Example response:
 
 ```json
 {
-  "answer": "Mock answer based on retrieved context.",
-  "context": [
-    "Relevant retrieved chunk..."
-  ]
+  "answer": "This is a fake LLM response based on the retrieved context.",
+  "context": []
 }
 ```
 
-## Test Scenarios
+## Local Setup
 
-| Test Case | Purpose |
-| --- | --- |
-| Document loading test | Verify that local document content can be loaded |
-| Chunking test | Verify that long text can be split into smaller chunks |
-| Retrieval test | Verify that relevant chunks can be retrieved |
-| Chat service test | Verify that the RAG flow can return a deterministic answer |
+Create virtual environment:
 
-## Current Limitations
+```bash
+uv venv --python 3.13
+source .venv/bin/activate
+```
 
-This project is intentionally simplified.
+Install dependencies:
 
-It does not include:
+```bash
+uv pip install -r requirements.txt
+```
 
-- Real LLM API integration
-- Embedding model
-- Vector database
-- Semantic search
-- Authentication
-- Production deployment
+Run the application:
 
-These features can be added in later stages.
+```bash
+uvicorn app.main:app --reload
+```
 
-## QA / AI Engineering Value
+Open Swagger UI:
 
-This project demonstrates:
+```text
+http://127.0.0.1:8000/docs
+```
 
-- Basic RAG workflow understanding
-- Modular AI service design
-- Testable retrieval logic
-- Separation between API, service, and data layers
-- Local document-based AI application structure
-- Foundation for future LLM and vector database integration
+## Run Tests
+
+```bash
+.venv/bin/python -m pytest
+```
+
+Expected result:
+
+```text
+passed
+```
+
+## Key Design
+
+### Service Layer
+
+The service layer controls the main application flow.
+
+It receives the user question, calls the retriever, builds the prompt, and gets the response from the LLM layer.
+
+### Retriever
+
+The retriever is responsible for finding relevant context from prepared document chunks.
+
+This project uses a simplified retriever for learning purposes.
+
+### Prompt Builder
+
+The prompt builder combines the user question and retrieved context into a structured prompt.
+
+### Fake LLM
+
+The fake LLM layer allows the project to test the full RAG workflow without depending on an external LLM provider.
+
+## Learning Goals
+
+This project is designed to practice:
+
+- FastAPI backend structure
+- RAG application flow
+- Service layer design
+- Context retrieval
+- Prompt construction
+- API request and response design
+- Pytest verification
+- AI Engineering project organization
+
+## Portfolio Value
+
+This project shows the basic backend structure of a RAG-style AI application.
+
+It demonstrates how an AI application can separate API routing, business logic, retrieval logic, prompt construction, and LLM response handling into clear modules.
+
+## Next Improvements
+
+Possible future improvements:
+
+- Replace fake LLM with a real LLM API
+- Add document loading
+- Add chunking strategy
+- Add embedding model
+- Add vector database
+- Add retrieval score threshold
+- Add source citation in responses
+- Add more complete API tests
 
 ## Portfolio Summary
 
-This project is a basic AI RAG demo designed to explain the core flow of Retrieval-Augmented Generation.
+This project is a basic AI Engineering portfolio project for learning the structure of a RAG application.
 
-It shows how local documents can be loaded, split into chunks, retrieved based on a user question, and used as context for answer generation.
-
-The purpose is to build a clear foundation before moving to real LLM integration, embeddings, and vector databases.
+It focuses on the core flow from user question to retrieval, prompt building, and response generation.
