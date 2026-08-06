@@ -1,27 +1,54 @@
-# AI RAG Demo
+# AI RAG Knowledge Assistant
 
-A basic AI Engineering portfolio project that demonstrates a simple Retrieval-Augmented Generation workflow using FastAPI, document retrieval, prompt building, and a fake LLM response layer.
+A modular FastAPI service that retrieves relevant NAS support knowledge through multilingual embeddings, builds a grounded prompt, and returns an answer with source titles. The project separates retrieval, prompt construction, orchestration, and LLM integration so each layer can be tested independently.
 
-## Project Overview
+## What It Demonstrates
 
-This project demonstrates the basic structure of a RAG-style AI application.
+| Area | Implementation |
+|---|---|
+| API layer | FastAPI `POST /chat` endpoint |
+| Retrieval | Multilingual sentence-transformer embeddings |
+| Ranking | Normalized embedding similarity with `top_k` and minimum-score filtering |
+| Prompt grounding | Knowledge context and response rules assembled before generation |
+| LLM integration | Shared client interface with fake and OpenAI implementations |
+| Validation | Retriever and API behavior covered by Pytest |
 
-The goal is to understand how a user question can be processed through a backend service, matched with relevant document chunks, converted into a structured prompt, and passed to an LLM layer.
+## Architecture
 
-This project currently uses a fake LLM response for learning and testing purposes, so the full RAG flow can be verified without relying on an external LLM API.
+```text
+Client
+  ↓
+FastAPI /chat
+  ↓
+ChatService
+  ├── SimpleRetriever
+  │     ├── Multilingual Embedding Model
+  │     ├── Similarity Ranking
+  │     └── Score Threshold / Top-K
+  ├── Prompt Builder
+  │     ├── System Rules
+  │     ├── Retrieved Context
+  │     └── User Question
+  └── LLM Client
+        ├── Fake LLM for deterministic execution
+        └── OpenAI client adapter
+  ↓
+Answer + Source Titles
+```
+
+## Key Engineering Decisions
+
+- `ChatService` coordinates the workflow without placing business logic inside the API route.
+- `LLMClient` provides a common interface so the model provider can be replaced without changing the service layer.
+- The retriever uses `paraphrase-multilingual-MiniLM-L12-v2` to support semantically similar Chinese and English queries.
+- Embeddings are normalized, allowing similarity ranking through vector dot products.
+- `top_k` limits returned context while `minimum_score` filters weak matches.
+- The prompt requires answers to remain within retrieved knowledge and defines fallback behavior when context is missing.
+- The API currently uses `FakeLLMClient` by default, keeping local execution and tests deterministic. An OpenAI client implementation is included for real-model integration.
 
 ## Tech Stack
 
-- Python
-- FastAPI
-- Pytest
-- Uvicorn
-- Pydantic
-- Service Layer
-- Prompt Builder
-- Embedding Retriever
-- Fake LLM
-- uv
+Python · FastAPI · Pydantic · Sentence Transformers · NumPy · OpenAI API · Pytest · Uvicorn
 
 ## Project Structure
 
@@ -29,174 +56,124 @@ This project currently uses a fake LLM response for learning and testing purpose
 ai-rag-demo/
 ├── app/
 │   ├── api/
+│   │   └── chat.py
 │   ├── llm/
+│   │   ├── base.py
+│   │   ├── fake_llm.py
+│   │   └── openai_client.py
 │   ├── models/
 │   ├── prompts/
+│   │   └── prompt_builder.py
 │   ├── retriever/
+│   │   └── simple_retriever.py
 │   ├── services/
-│   ├── __init__.py
+│   │   └── chat_service.py
 │   └── main.py
-├── documents/
 ├── scripts/
 ├── tests/
-├── .env
+│   ├── test_chat_api.py
+│   └── test_retriever.py
 ├── .env.example
-├── .gitignore
-├── README.md
-└── requirements.txt
+├── requirements.txt
+└── README.md
 ```
 
-## Core Concept
+## API Example
 
-The application follows this basic RAG flow:
+Endpoint:
 
-```text
-User Question
-    ↓
-FastAPI Endpoint
-    ↓
-Chat Service
-    ↓
-Retriever
-    ↓
-Relevant Context
-    ↓
-Prompt Builder
-    ↓
-Fake LLM
-    ↓
-Response
-```
-
-## Main Features
-
-- Accepts user questions through a FastAPI endpoint
-- Retrieves relevant document chunks
-- Builds a prompt with question and context
-- Sends the prompt to a fake LLM layer
-- Returns a structured response
-- Uses tests to verify retrieval and service behavior
-
-## API Endpoint
-
-Example endpoint:
-
-```text
+```http
 POST /chat
 ```
 
-Example request:
+Request:
 
 ```json
 {
-  "question": "What is RAG?"
+  "question": "建立磁碟陣列前要注意什麼？"
 }
 ```
 
-Example response:
+Response structure:
 
 ```json
 {
-  "answer": "This is a fake LLM response based on the retrieved context.",
-  "context": []
+  "answer": "...",
+  "sources": [
+    "RAID 注意事項"
+  ]
 }
 ```
 
-## Local Setup
+## Run Locally
 
-Create virtual environment:
+Create a virtual environment and install dependencies:
 
 ```bash
-uv venv --python 3.13
+python -m venv .venv
+python -m pip install -r requirements.txt
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --reload
+```
+
+macOS / Linux:
+
+```bash
 source .venv/bin/activate
+python -m uvicorn app.main:app --reload
 ```
 
-Install dependencies:
-
-```bash
-uv pip install -r requirements.txt
-```
-
-Run the application:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-Open Swagger UI:
+Swagger UI:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
+The embedding model is downloaded during the first execution.
+
 ## Run Tests
 
 ```bash
-.venv/bin/python -m pytest
+python -m pytest
 ```
 
-Expected result:
+The test suite covers retrieval relevance, ranking controls, API response behavior, and invalid request handling.
 
-```text
-passed
+## OpenAI Configuration
+
+The repository includes an OpenAI client adapter. Create `.env` from `.env.example` and set:
+
+```env
+OPENAI_API_KEY=your_api_key
 ```
 
-## Key Design
+The default `/chat` wiring still uses the fake client. Switching to the OpenAI implementation requires replacing the client dependency in the API composition code.
 
-### Service Layer
+## Current Limitations
 
-The service layer controls the main application flow.
-
-It receives the user question, calls the retriever, builds the prompt, and gets the response from the LLM layer.
-
-### Retriever
-
-The retriever is responsible for finding relevant context from prepared document chunks.
-
-This project uses a simplified retriever for learning purposes.
-
-### Prompt Builder
-
-The prompt builder combines the user question and retrieved context into a structured prompt.
-
-### Fake LLM
-
-The fake LLM layer allows the project to test the full RAG workflow without depending on an external LLM provider.
-
-## Learning Goals
-
-This project is designed to practice:
-
-- FastAPI backend structure
-- RAG application flow
-- Service layer design
-- Context retrieval
-- Prompt construction
-- API request and response design
-- Pytest verification
-- AI Engineering project organization
+- Knowledge chunks are currently defined in code instead of loaded from external documents.
+- No vector database is used; embeddings are held in memory.
+- The default API path uses a fake LLM for deterministic output.
+- Authentication, persistence, observability, and deployment configuration are not included.
 
 ## Portfolio Value
 
-This project shows the basic backend structure of a RAG-style AI application.
+This project demonstrates practical RAG application design: multilingual semantic retrieval, context filtering, grounded prompt construction, provider-independent LLM integration, layered FastAPI architecture, and automated verification of AI workflow components.
 
-It demonstrates how an AI application can separate API routing, business logic, retrieval logic, prompt construction, and LLM response handling into clear modules.
+## Interview Talking Points
 
-## Next Improvements
+- Why use embedding retrieval instead of keyword-only matching?
+- What are the effects of changing `top_k` or `minimum_score`?
+- Why is the LLM client represented by an interface?
+- How does deterministic generation make automated testing easier?
+- How would external document loading and a vector database change this architecture?
+- How would you evaluate retrieval quality separately from answer quality?
 
-Possible future improvements:
+## Resume Highlight
 
-- Replace fake LLM with a real LLM API
-- Add document loading
-- Add chunking strategy
-- Add embedding model
-- Add vector database
-- Add retrieval score threshold
-- Add source citation in responses
-- Add more complete API tests
-
-## Portfolio Summary
-
-This project is a basic AI Engineering portfolio project for learning the structure of a RAG application.
-
-It focuses on the core flow from user question to retrieval, prompt building, and response generation.
+> Built a modular FastAPI RAG service using multilingual sentence-transformer embeddings, similarity-based retrieval, score filtering, grounded prompt construction, interchangeable LLM clients, and Pytest validation for retrieval and API behavior.
